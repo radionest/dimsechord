@@ -14,9 +14,12 @@
   strong references taken during the completeness check (issue #17). A
   series evicted from the memory tier between the check and the read is no
   longer silently dropped from a study-level stream.
-- `DicomCache._cleanup_empty_dirs` logs and ignores `OSError` from `rmdir`
-  (issue #26). An eviction pass racing a tee that re-creates a series
-  directory no longer escapes `evict_expired()` / `evict_by_size()`.
+- `DicomCache._cleanup_empty_dirs` is best-effort end to end: an `OSError`
+  from the emptiness check (`iterdir()`), not only from `rmdir`, is logged
+  and ignored (issues #26, #35). A directory removed by a concurrent sweep
+  or unreadable no longer escapes `evict_expired()` / `evict_by_size()` /
+  `evict_orphans()`, and the debug line names the actual `OSError` instead
+  of assuming the directory is no longer empty (issue #38).
 
 ### Added
 

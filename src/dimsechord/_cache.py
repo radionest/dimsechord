@@ -288,19 +288,16 @@ class DicomCache:
         """
         for series_dir in series_dirs:
             for d in (series_dir, series_dir.parent):
-                if (
-                    d.is_relative_to(self._base_dir)
-                    and d != self._base_dir
-                    and d.exists()
-                    and d.is_dir()
-                    and not any(d.iterdir())
-                ):
-                    try:
+                if not d.is_relative_to(self._base_dir) or d == self._base_dir:
+                    continue
+                try:
+                    if d.exists() and d.is_dir() and not any(d.iterdir()):
                         d.rmdir()
-                    except OSError:
-                        # A concurrent tee may have written a file between the
-                        # emptiness check and rmdir; leave the dir for next time.
-                        logger.debug(f"Could not remove {d}: it is no longer empty")
+                except OSError as exc:
+                    # A concurrent sweep removed the directory, a concurrent tee
+                    # wrote a file into it, or the OS refused; leave it for
+                    # next time.
+                    logger.debug(f"Could not remove {d}: {exc}")
 
     def evict_expired(self) -> int:
         removed = self._remove_rows(self._index.expired(self._ttl_seconds))

@@ -343,6 +343,65 @@ def test_cleanup_empty_dirs_tolerates_concurrent_write(cache, monkeypatch) -> No
     assert series_dir.exists()
 
 
+@pytest.mark.parametrize("exc", [FileNotFoundError, PermissionError])
+def test_cleanup_empty_dirs_tolerates_iterdir_error(cache, monkeypatch, exc) -> None:
+    # vanished / unreadable between is_dir() and iterdir()
+    series_dir = cache._base_dir / "ST" / "SE"
+    series_dir.mkdir(parents=True)
+    study_dir = series_dir.parent
+    real_iterdir = Path.iterdir
+
+    def fake_iterdir(self):
+        if self == series_dir:
+            raise exc(2 if exc is FileNotFoundError else 13, "synthetic", str(self))
+        if self == study_dir:
+            return iter(())  # looks empty; rmdir is recorded below, never performed
+        return real_iterdir(self)
+
+    rmdir_calls: list[Path] = []
+    monkeypatch.setattr(Path, "iterdir", fake_iterdir)
+    monkeypatch.setattr(Path, "rmdir", lambda self: rmdir_calls.append(self))
+    cache._cleanup_empty_dirs({series_dir})
+
+    assert rmdir_calls == [study_dir]   # the failing series dir did not abort the sweep
+
+
+def test_cleanup_empty_dirs_tolerates_is_dir_oserror(cache, monkeypatch) -> None:
+    # exists()/is_dir() propagate e.g. PermissionError before Python 3.14
+    series_dir = cache._base_dir / "ST" / "SE"
+    series_dir.mkdir(parents=True)
+    real_is_dir = Path.is_dir
+
+    def fake_is_dir(self, *args, **kwargs):
+        if self == series_dir:
+            raise PermissionError(13, "Permission denied", str(self))
+        return real_is_dir(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "is_dir", fake_is_dir)
+    cache._cleanup_empty_dirs({series_dir})
+
+    assert series_dir.exists()
+
+
+def test_cleanup_empty_dirs_debug_names_the_oserror(cache, monkeypatch, caplog) -> None:
+    series_dir = cache._base_dir / "ST" / "SE"
+    series_dir.mkdir(parents=True)
+    real_rmdir = Path.rmdir
+
+    def fake_rmdir(self):
+        if self == series_dir:
+            # a concurrent sweep got there first
+            raise FileNotFoundError(2, "No such file or directory", str(self))
+        return real_rmdir(self)
+
+    monkeypatch.setattr(Path, "rmdir", fake_rmdir)
+    with caplog.at_level(logging.DEBUG, logger="dimsechord._cache"):
+        cache._cleanup_empty_dirs({series_dir})
+
+    assert "it is no longer empty" not in caplog.text
+    assert "No such file or directory" in caplog.text
+
+
 def test_evict_by_size_sweeps_orphans_first(cache) -> None:
     base = cache._base_dir
     d = base / "OS" / "OR"
