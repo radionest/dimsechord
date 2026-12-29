@@ -132,9 +132,11 @@ def test_scu_find_round_trips_extended_series_fields(free_port) -> None:
     ds.BodyPartExamined = "BRAIN"
     ds.ProtocolName = "PROT1"
     ds.SeriesDate = "20200101"
+    ds.SeriesTime = "123000.00"
     ds.OperatorsName = ["OPER^X", "OPER^Y"]
     ds.PerformedProcedureStepDescription = "PPS desc"
     pacs.add_instance(ds)
+    pacs.add_instance(make_instance("1.2.3", "1.2.3.5", "1.2.3.5.1"))
     port = free_port()
     pacs.start(port)
     pacs.port = port
@@ -144,13 +146,17 @@ def test_scu_find_round_trips_extended_series_fields(free_port) -> None:
             calling_aet="TESTSCU", called_aet=pacs.aet, peer_host="127.0.0.1", peer_port=port
         )
         series = ops.find_series(cfg, SeriesQuery(study_instance_uid="1.2.3"))
-        assert len(series) == 1
-        sr = series[0]
+        assert len(series) == 2
+        by_uid = {s.series_instance_uid: s for s in series}
+        sr = by_uid["1.2.3.4"]
         assert sr.body_part_examined == "BRAIN"
         assert sr.protocol_name == "PROT1"
         assert sr.series_date == "20200101"
+        assert sr.series_time == "123000.00"
         assert sr.operator_name == ["OPER^X", "OPER^Y"]
         assert sr.performed_procedure_step_description == "PPS desc"
+        tagless = by_uid["1.2.3.5"]
+        assert tagless.series_time is None
     finally:
         pacs.stop()
 

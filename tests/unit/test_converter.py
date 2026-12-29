@@ -94,6 +94,7 @@ def test_series_result_extended_fields_to_dicom_json() -> None:
         body_part_examined="BRAIN",
         protocol_name="PROT1",
         series_date="20200101",
+        series_time="123000.00",
         operator_name=["OPER^X", "OPER^Y"],
         performed_procedure_step_description="PPS desc",
     )
@@ -101,6 +102,7 @@ def test_series_result_extended_fields_to_dicom_json() -> None:
     assert js["00180015"] == {"vr": "CS", "Value": ["BRAIN"]}
     assert js["00181030"] == {"vr": "LO", "Value": ["PROT1"]}
     assert js["00080021"] == {"vr": "DA", "Value": ["20200101"]}
+    assert js["00080031"] == {"vr": "TM", "Value": ["123000.00"]}
     assert js["00081070"] == {
         "vr": "PN",
         "Value": [{"Alphabetic": "OPER^X"}, {"Alphabetic": "OPER^Y"}],

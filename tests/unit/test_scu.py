@@ -106,6 +106,7 @@ def test_series_query_requests_extended_keys() -> None:
         "BodyPartExamined",
         "ProtocolName",
         "SeriesDate",
+        "SeriesTime",
         "OperatorsName",
         "PerformedProcedureStepDescription",
     ):
@@ -149,6 +150,7 @@ def test_parse_series_result_populates_extended_fields() -> None:
         BodyPartExamined="BRAIN",
         ProtocolName="PROT1",
         SeriesDate="20200101",
+        SeriesTime="123000.00",
         OperatorsName=MultiValue(str, ["OPER^X", "OPER^Y"]),
         PerformedProcedureStepDescription="PPS desc",
     )
@@ -156,6 +158,7 @@ def test_parse_series_result_populates_extended_fields() -> None:
     assert r.body_part_examined == "BRAIN"
     assert r.protocol_name == "PROT1"
     assert r.series_date == "20200101"
+    assert r.series_time == "123000.00"
     assert r.operator_name == ["OPER^X", "OPER^Y"]
     assert r.performed_procedure_step_description == "PPS desc"
 

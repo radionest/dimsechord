@@ -108,6 +108,7 @@ def test_series_result_extended_fields_default_none() -> None:
     assert r.body_part_examined is None
     assert r.protocol_name is None
     assert r.series_date is None
+    assert r.series_time is None
     assert r.operator_name is None
     assert r.performed_procedure_step_description is None
 
@@ -119,6 +120,7 @@ def test_series_result_extended_fields_keyword_construction() -> None:
         body_part_examined="BRAIN",
         protocol_name="PROT1",
         series_date="20200101",
+        series_time="123000.00",
         operator_name=["OPER^X"],
         performed_procedure_step_description="PPS desc",
     )
