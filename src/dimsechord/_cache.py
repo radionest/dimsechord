@@ -295,7 +295,12 @@ class DicomCache:
                     and d.is_dir()
                     and not any(d.iterdir())
                 ):
-                    d.rmdir()
+                    try:
+                        d.rmdir()
+                    except OSError:
+                        # A concurrent tee may have written a file between the
+                        # emptiness check and rmdir; leave the dir for next time.
+                        logger.debug(f"Could not remove {d}: it is no longer empty")
 
     def evict_expired(self) -> int:
         removed = self._remove_rows(self._index.expired(self._ttl_seconds))
