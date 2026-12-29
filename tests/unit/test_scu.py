@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 from pydicom import Dataset
@@ -5,7 +6,16 @@ from pydicom.multival import MultiValue
 from pydicom.uid import UID
 from pynetdicom import AE
 
-from dimsechord._models import AssociationConfig, ImageQuery, SeriesQuery, StudyQuery
+from dimsechord._models import (
+    AssociationConfig,
+    ImageQuery,
+    QueryRetrieveLevel,
+    RetrieveRequest,
+    SeriesQuery,
+    StorageConfig,
+    StorageMode,
+    StudyQuery,
+)
 from dimsechord._scu import DicomOperations, _ds_float, _ds_str_list
 
 
@@ -187,3 +197,72 @@ def test_association_applies_config_timeout_before_associating(monkeypatch) -> N
     with DicomOperations(calling_aet="X")._association(ae, cfg):
         pass
     assert seen == {"acse": 120.0, "dimse": 120.0, "network": 120.0}
+
+
+# ── retrieve_via_move ────────────────────────────────────────────
+class _RecordingSCP:
+    """Fake StorageSCP recording set_expected calls."""
+
+    is_running = True
+
+    def __init__(self) -> None:
+        self.expected: list[int] = []
+
+    def register_session(self, _key: str, **_kwargs: object) -> None:
+        pass
+
+    def set_expected(self, _key: str, count: int) -> None:
+        self.expected.append(count)
+
+    def wait_for_completion(self, _key: str, **_kwargs: object) -> None:
+        pass
+
+    def finish_session(self, _key: str) -> None:
+        return None
+
+
+def _retrieve_with_scripted_move(monkeypatch, statuses) -> _RecordingSCP:
+    ops = DicomOperations(calling_aet="X")
+
+    @contextmanager
+    def fake_association(_ae, _cfg):
+        yield SimpleNamespace(
+            send_c_move=lambda *_args: iter((status, None) for status in statuses)
+        )
+
+    monkeypatch.setattr(ops, "_association", fake_association)
+    scp = _RecordingSCP()
+    ops.retrieve_via_move(
+        AssociationConfig(calling_aet="X", called_aet="PACS", peer_host="127.0.0.1", peer_port=1),
+        RetrieveRequest(
+            level=QueryRetrieveLevel.SERIES,
+            study_instance_uid="1.2.3",
+            series_instance_uid="1.2.3.4",
+        ),
+        StorageConfig(mode=StorageMode.MEMORY),
+        local_aet="X",
+        scp=scp,
+        timeout=5.0,
+    )
+    return scp
+
+
+def test_retrieve_via_move_latches_expected_after_counterless_pending(monkeypatch) -> None:
+    responses = [
+        SimpleNamespace(Status=0xFF00),
+        SimpleNamespace(
+            Status=0xFF00, NumberOfRemainingSuboperations=2, NumberOfCompletedSuboperations=0
+        ),
+        SimpleNamespace(Status=0x0000, NumberOfCompletedSuboperations=2),
+    ]
+    scp = _retrieve_with_scripted_move(monkeypatch, responses)
+    assert scp.expected == [2]
+
+
+def test_retrieve_via_move_falls_back_to_final_completed_without_counters(monkeypatch) -> None:
+    responses = [
+        SimpleNamespace(Status=0xFF00),
+        SimpleNamespace(Status=0x0000, NumberOfCompletedSuboperations=3),
+    ]
+    scp = _retrieve_with_scripted_move(monkeypatch, responses)
+    assert scp.expected == [3]

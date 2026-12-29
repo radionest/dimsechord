@@ -888,15 +888,16 @@ class DicomOperations:
                         total = result.num_completed + result.num_remaining
                         on_progress(result.num_completed, total)
 
-                    # Compute expected count from first pending response
-                    if total_expected is None and status.Status == 0xFF00:
-                        total_expected = (
+                    # Latch expected count from the first pending response carrying counters
+                    if not total_expected and status.Status == 0xFF00:
+                        total = (
                             result.num_remaining
                             + result.num_completed
                             + result.num_failed
                             + result.num_warning
                         )
-                        if total_expected > 0:
+                        if total > 0:
+                            total_expected = total
                             scp.set_expected(key, total_expected)
 
                     match status.Status:
