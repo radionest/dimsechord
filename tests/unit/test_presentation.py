@@ -29,13 +29,20 @@ _PRIVATE_TS = "1.2.826.0.1.3680043.2.1143.1.2.3"
 
 def test_default_tuple_sizes() -> None:
     assert len(DEFAULT_COMPRESSED_TRANSFER_SYNTAXES) == 8
-    assert len(DEFAULT_IMAGE_STORAGE_CLASSES) == 10
+    assert len(DEFAULT_IMAGE_STORAGE_CLASSES) == 11
     assert len(DEFAULT_OTHER_STORAGE_CLASSES) == 16
 
 
-def test_default_context_count_is_106_and_fits_the_limit() -> None:
+def test_xa_is_a_default_storage_class() -> None:
+    xa = "1.2.840.10008.5.1.4.1.1.12.1"
+    assert xa in DEFAULT_IMAGE_STORAGE_CLASSES
+    assert xa in {c.abstract_syntax for c in build_storage_scu_contexts()}
+    assert xa in {c.abstract_syntax for c in build_storage_scp_contexts()}
+
+
+def test_default_context_count_is_115_and_fits_the_limit() -> None:
     contexts = build_storage_scu_contexts()
-    assert len(contexts) == 106
+    assert len(contexts) == 115
     assert len(contexts) <= 128
 
 
@@ -87,7 +94,7 @@ def test_overflow_raises_value_error() -> None:
 
 def test_max_contexts_reserve_for_cget() -> None:
     # Defaults fit a 126 budget (2 slots reserved for the GET models)…
-    assert len(build_storage_scu_contexts(max_contexts=126)) == 106
+    assert len(build_storage_scu_contexts(max_contexts=126)) == 115
     # …and a tighter budget rejects them.
     with pytest.raises(ValueError, match="105"):
         build_storage_scu_contexts(max_contexts=105)

@@ -142,7 +142,7 @@ contexts = build_storage_scu_contexts(
 )
 ```
 
-The defaults produce 106 contexts, leaving headroom under the 128 limit;
+The defaults produce 115 contexts, leaving headroom under the 128 limit;
 `ValueError` is raised if a customization overflows it. On the receive side no
 tuning is needed: `StorageSCP` accepts every transfer syntax by default.
 

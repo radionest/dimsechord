@@ -94,8 +94,8 @@ def test_retrieve_via_get_compressed_verbatim(fake_pacs, seeded_study) -> None:
 def test_create_get_ae_uses_curated_contexts_within_limit() -> None:
     ops = DicomOperations(calling_aet="GETSCU")
     ae, roles = ops._create_get_ae()
-    # 1 GET model + 106 storage contexts, within the 128 limit
-    assert len(ae.requested_contexts) == 107
+    # 1 GET model + 115 storage contexts, within the 128 limit
+    assert len(ae.requested_contexts) == 116
     # one role per unique storage class, not per context
     expected_classes = set(DEFAULT_IMAGE_STORAGE_CLASSES) | set(DEFAULT_OTHER_STORAGE_CLASSES)
     assert {r.sop_class_uid for r in roles} == expected_classes

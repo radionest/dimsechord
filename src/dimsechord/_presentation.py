@@ -48,6 +48,7 @@ from pynetdicom.sop_class import (  # type: ignore[attr-defined]
     SurfaceSegmentationStorage,
     UltrasoundImageStorage,
     UltrasoundMultiFrameImageStorage,
+    XRayAngiographicImageStorage,
 )
 
 if TYPE_CHECKING:
@@ -81,6 +82,7 @@ DEFAULT_IMAGE_STORAGE_CLASSES: tuple[str, ...] = (
     str(ComputedRadiographyImageStorage),
     str(DigitalXRayImageStorageForPresentation),
     str(PositronEmissionTomographyImageStorage),
+    str(XRayAngiographicImageStorage),
 )
 
 #: Non-image SOP classes forwarded with a single uncompressed context each.
@@ -115,7 +117,7 @@ def build_storage_scu_contexts(
     Per image class: one context with pynetdicom's ``DEFAULT_TRANSFER_SYNTAXES``
     (covers everything uncompressed, Deflated included) plus one single-syntax
     context per compressed transfer syntax. Per other class: one uncompressed
-    context. The defaults produce 106 contexts, leaving headroom below the
+    context. The defaults produce 115 contexts, leaving headroom below the
     DICOM limit of 128 for caller additions.
 
     Intended use for a forwarding SCU::
