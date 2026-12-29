@@ -127,16 +127,14 @@ def test_image_result_extended_fields_to_dicom_json() -> None:
 
 def test_extended_none_fields_omitted_from_dicom_json() -> None:
     js = study_result_to_dicom_json(StudyResult(study_instance_uid="1.2.3"))
-    for tag in ("00100030", "00100040", "00200010", "00080090", "00080080", "00081010", "00080062"):
-        assert tag not in js
+    assert set(js) == {"0020000D"}
 
 
 def test_series_extended_none_fields_omitted_from_dicom_json() -> None:
     js = series_result_to_dicom_json(
         SeriesResult(study_instance_uid="1.2.3", series_instance_uid="1.2.3.4")
     )
-    for tag in ("00180015", "00181030", "00080021", "00081070", "00400253"):
-        assert tag not in js
+    assert set(js) == {"0020000D", "0020000E"}
 
 
 def test_image_extended_none_fields_omitted_from_dicom_json() -> None:
@@ -145,8 +143,7 @@ def test_image_extended_none_fields_omitted_from_dicom_json() -> None:
             study_instance_uid="1.2.3", series_instance_uid="1.2.3.4", sop_instance_uid="1.2.3.4.1"
         )
     )
-    for tag in ("00080008", "00080023", "00180050"):
-        assert tag not in js
+    assert set(js) == {"0020000D", "0020000E", "00080018"}
 
 
 def test_operator_name_empty_element_keeps_value_positionally_aligned() -> None:
