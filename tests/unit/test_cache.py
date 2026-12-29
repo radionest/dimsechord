@@ -325,6 +325,24 @@ def test_cleanup_empty_dirs_refuses_base_dir_and_outside(cache, tmp_path) -> Non
     assert outside.exists()   # never removes a dir outside the cache tree
 
 
+def test_cleanup_empty_dirs_tolerates_concurrent_write(cache, monkeypatch) -> None:
+    series_dir = cache._base_dir / "ST" / "SE"
+    series_dir.mkdir(parents=True)
+    (series_dir / "I1.dcm").write_bytes(b"x")
+
+    real_iterdir = Path.iterdir
+
+    def fake_iterdir(self):
+        if self == series_dir:
+            return iter(())  # dir looked empty, then a concurrent tee wrote a file
+        return real_iterdir(self)
+
+    monkeypatch.setattr(Path, "iterdir", fake_iterdir)
+    cache._cleanup_empty_dirs({series_dir})
+
+    assert series_dir.exists()
+
+
 def test_evict_by_size_sweeps_orphans_first(cache) -> None:
     base = cache._base_dir
     d = base / "OS" / "OR"

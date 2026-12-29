@@ -114,6 +114,7 @@ def series_result_to_dicom_json(result: SeriesResult) -> DicomJson:
             ("00180015", "CS", result.body_part_examined),
             ("00181030", "LO", result.protocol_name),
             ("00080021", "DA", result.series_date),
+            ("00080031", "TM", result.series_time),
             ("00081070", "PN", _pn_list(result.operator_name)),
             ("00400253", "LO", result.performed_procedure_step_description),
         ]

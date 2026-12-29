@@ -206,6 +206,7 @@ class FakePacs:
                     "BodyPartExamined",
                     "ProtocolName",
                     "SeriesDate",
+                    "SeriesTime",
                     "OperatorsName",
                     "PerformedProcedureStepDescription",
                 ):

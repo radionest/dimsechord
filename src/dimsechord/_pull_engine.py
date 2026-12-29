@@ -447,14 +447,14 @@ class PullEngine:
             lock.release()
 
     def iter_study(self, study_uid: str, series_uids: list[str]) -> Iterator[Dataset]:
-        # Fast path: every requested series already in memory.
-        if series_uids and all(
-            self._cache.get_series_from_memory(study_uid, s) is not None for s in series_uids
-        ):
-            for s in series_uids:
-                cached = self._cache.get_series_from_memory(study_uid, s)
-                if cached is not None:
-                    yield from cached.instances.values()
+        # Fast path: every requested series already in memory. Hold strong
+        # references from a single get per series — an eviction between the
+        # completeness check and the read must not silently drop a series.
+        cached = [self._cache.get_series_from_memory(study_uid, s) for s in series_uids]
+        hits = [c for c in cached if c is not None]
+        if series_uids and len(hits) == len(series_uids):
+            for c in hits:
+                yield from c.instances.values()
             return
 
         lock = self._get_lock(f"{study_uid}/__STUDY__")

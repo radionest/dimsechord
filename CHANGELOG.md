@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.8.2 — UNRELEASED
+
+### Fixed
+
+- `DicomOperations.retrieve_via_move` latches the expected sub-operation
+  count only from a pending C-MOVE response whose counter sum is nonzero,
+  and otherwise falls back to the final response's completed count
+  (issue #29). A complete retrieve against a peer whose pending responses
+  omit counters is no longer returned as `status="timeout"` — clarinet,
+  which treats that status as a short retrieve, now sees it succeed.
+- `PullEngine.iter_study` streams the study-level memory fast path from
+  strong references taken during the completeness check (issue #17). A
+  series evicted from the memory tier between the check and the read is no
+  longer silently dropped from a study-level stream.
+- `DicomCache._cleanup_empty_dirs` logs and ignores `OSError` from `rmdir`
+  (issue #26). An eviction pass racing a tee that re-creates a series
+  directory no longer escapes `evict_expired()` / `evict_by_size()`.
+
+### Added
+
+- `SeriesResult.series_time` — series-level C-FIND requests `SeriesTime`
+  (0008,0031), parses it, and `series_result_to_dicom_json` emits
+  `00080031` (TM) (issue #31). The field is `None` when the peer omits the
+  tag; clarinet_nir_ablation can read XA series times from its existing
+  clarinet endpoint instead of a private pynetdicom client.
+- X-Ray Angiographic Image Storage (`1.2.840.10008.5.1.4.1.1.12.1`) joins
+  `DEFAULT_IMAGE_STORAGE_CLASSES` (issue #28). XA studies now pass through
+  C-GET by default — the defaults produce 115 contexts (was 106), the
+  C-GET AE 116.
+
 ## 0.8.1 — 2026-09-25
 
 ### Fixed
